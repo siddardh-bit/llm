@@ -1,0 +1,59 @@
+# GridPulse YAML Configuration
+
+grid:
+  network_name: "case33bw"
+  base_tariff_rs_per_kwh: 8.0
+  voll_rs_per_mwh: 800000.0  # ₹8,00,000 / MWh
+  voltage_lower_bound_pu: 0.95
+  voltage_upper_bound_pu: 1.05
+  congestion_threshold_percent: 95.0
+  max_episode_steps: 24
+
+zones:
+  - name: "zone_1"
+    buses: [1, 2, 3, 4]
+    elasticity: -0.05  # Hospital (Very inelastic)
+  - name: "zone_2"
+    buses: [5, 6, 7, 8]
+    elasticity: -0.20  # Public Infrastructure
+  - name: "zone_3"
+    buses: [9, 10, 11, 12]
+    elasticity: -0.30  # Residential Standard
+  - name: "zone_4"
+    buses: [13, 14, 15, 16]
+    elasticity: -0.40  # Commercial Offices
+  - name: "zone_5"
+    buses: [17, 18, 19, 20]
+    elasticity: -0.45  # Industrial Light
+  - name: "zone_6"
+    buses: [21, 22, 23, 24]
+    elasticity: -0.50  # Residential High
+  - name: "zone_7"
+    buses: [25, 26, 27, 28]
+    elasticity: -0.55  # Commercial Retail
+  - name: "zone_8"
+    buses: [29, 30, 31, 32]
+    elasticity: -0.60  # EV Charging Hubs
+
+elasticity_model:
+  noise_sigma: 0.1
+  rebound_beta: 0.45
+  rebound_steps: 4
+
+rewards:
+  w1_congestion_clearance: 1.0
+  w2_grid_ops_cost: 0.3
+  w3_price_stability: 0.5
+  w4_voltage_stability: 2.0
+  w5_rebound_containment: 1.0
+
+rllib:
+  shared_mlp_hidden_layers: [256, 256]
+  activation: "tanh"
+  lr: 0.0003
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_param: 0.2
+  action_low: 1.0
+  action_high: 3.0
+  india_mode_action_high: 1.2

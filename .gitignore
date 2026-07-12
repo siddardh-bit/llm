@@ -1,0 +1,11 @@
+# Dependency directories
+node_modules/
+.expo/
+.venv/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+llm_cache.json
+.system_generated/
+*.log
