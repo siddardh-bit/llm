@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Dict, Any
 import numpy as np
+import math
 
 from gridpulse.core.grid_env import GridPulseEnv
 
@@ -23,6 +24,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+def sanitize_floats(obj):
+    if isinstance(obj, dict):
+        return {k: sanitize_floats(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [sanitize_floats(x) for x in obj]
+    elif isinstance(obj, float):
+        if math.isnan(obj) or math.isinf(obj):
+            return 0.0
+        return obj
+    return obj
 
 # Global Simulation state
 class GlobalSimManager:
@@ -48,7 +60,7 @@ class GlobalSimManager:
         self.connections.append(websocket)
         logger.info(f"New WebSocket client connected. Total connections: {len(self.connections)}")
         # Send initial state
-        await websocket.send_json(self.current_telemetry)
+        await websocket.send_json(sanitize_floats(self.current_telemetry))
         
     def disconnect(self, websocket: WebSocket):
         if websocket in self.connections:
@@ -56,9 +68,10 @@ class GlobalSimManager:
             logger.info(f"WebSocket client disconnected. Remaining connections: {len(self.connections)}")
             
     async def broadcast(self, data: dict):
+        clean_data = sanitize_floats(data)
         for connection in self.connections:
             try:
-                await connection.send_json(data)
+                await connection.send_json(clean_data)
             except Exception:
                 # Handle dead connections silently
                 pass
@@ -190,7 +203,7 @@ async def sim_loop():
                     "ai_logs": sim_manager.ai_logs[-15:] # keep last 15
                 }
                 
-                sim_manager.current_telemetry = telemetry
+                sim_manager.current_telemetry = sanitize_floats(telemetry)
                 await sim_manager.broadcast(telemetry)
                 
                 # Loop reset at end of day
