@@ -11,13 +11,22 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('DISCONNECTED');
   const [kpis, setKpis] = useState(null);
+
+  // Helper to build URL with correct protocol (http vs https)
+  const getBaseUrl = () => {
+    if (!serverIp) return '';
+    // If it's a domain name (contains . but is not a raw IP or localhost), use https for iOS ATS compliance
+    const isDomain = serverIp.includes('.') && !/^\d+\.\d+\.\d+\.\d+(:\d+)?$/.test(serverIp) && !serverIp.includes('localhost');
+    const protocol = isDomain ? 'https' : 'http';
+    return `${protocol}://${serverIp}`;
+  };
   
   // Periodically fetch KPIs if connected
   useEffect(() => {
     let interval = null;
     
     const fetchTelemetry = async () => {
-      const url = `http://${serverIp}/state`;
+      const url = `${getBaseUrl()}/state`;
       try {
         const response = await fetch(url);
         if (response.ok) {
@@ -47,7 +56,7 @@ export default function App() {
 
   // Natively trigger mode switch
   const handleSetMode = async (mode) => {
-    const url = `http://${serverIp}/manager-mode`;
+    const url = `${getBaseUrl()}/manager-mode`;
     try {
       setLoading(true);
       await fetch(url, {
@@ -64,7 +73,7 @@ export default function App() {
 
   // Natively trigger force congestion
   const handleForceCongestion = async () => {
-    const url = `http://${serverIp}/force-congestion`;
+    const url = `${getBaseUrl()}/force-congestion`;
     try {
       setLoading(true);
       await fetch(url, { method: 'POST' });
@@ -78,7 +87,7 @@ export default function App() {
 
   // Natively trigger reset
   const handleReset = async () => {
-    const url = `http://${serverIp}/reset`;
+    const url = `${getBaseUrl()}/reset`;
     try {
       setLoading(true);
       await fetch(url, { method: 'POST' });
@@ -92,7 +101,7 @@ export default function App() {
 
   if (showWebView) {
     // Render high-fidelity WebGL 3D Room inside WebView
-    const webViewUrl = `http://${serverIp}/`;
+    const webViewUrl = `${getBaseUrl()}/`;
     return (
       <SafeAreaView style={styles.webContainer}>
         <StatusBar barStyle="light-content" backgroundColor="#0B0F19" />
