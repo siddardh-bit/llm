@@ -105,7 +105,11 @@ class GridPulseEnv(ParallelEnv):
             "total_opf_cost": 0.0,
             "mean_tariff_multiplier": 1.0,
             "secondary_congestions": 0,
-            "min_voltage_pu": 1.0
+            "min_voltage_pu": 1.0,
+            "carbon_intensity": 650.0,
+            "renewable_share": 0.0,
+            "solar_mw": 0.0,
+            "wind_mw": 0.0
         }
         
         # Historical trackers for state & observations
@@ -189,6 +193,11 @@ class GridPulseEnv(ParallelEnv):
             
         # Record average multiplier
         self.metrics["mean_tariff_multiplier"] = np.mean(multipliers)
+        
+        # 1. Update renewables for the current hour
+        ren = self.sim.update_renewables(self.current_step % 24)
+        self.metrics["solar_mw"] = ren["solar_mw"]
+        self.metrics["wind_mw"] = ren["wind_mw"]
         
         # 2. Get baseline demands for this step
         step_factor = self.diurnal_profile[self.current_step % 24]
@@ -403,6 +412,19 @@ class GridPulseEnv(ParallelEnv):
         # Distribute reward equally to all agents (cooperative setting)
         rewards = {agent: float(reward_val) for agent in self.agents}
         
+        # Calculate real-time carbon intensity and renewable share
+        if len(self.sim.net.res_ext_grid) > 0 and not np.isnan(self.sim.net.res_ext_grid.p_mw.values[0]):
+            substation_p = float(self.sim.net.res_ext_grid.p_mw.values[0])
+            solar_p = float(self.sim.net.sgen.loc[self.sim.net.sgen.name == "Solar PV", "p_mw"].values[0])
+            wind_p = float(self.sim.net.sgen.loc[self.sim.net.sgen.name == "Wind WT", "p_mw"].values[0])
+            total_p = max(0.1, substation_p + solar_p + wind_p)
+            
+            self.metrics["carbon_intensity"] = float((substation_p * 650.0) / total_p)
+            self.metrics["renewable_share"] = float(((solar_p + wind_p) / total_p) * 100.0)
+        else:
+            self.metrics["carbon_intensity"] = 650.0
+            self.metrics["renewable_share"] = 0.0
+            
         # Increment step
         self.current_step += 1
         terminated = self.current_step >= self.max_steps

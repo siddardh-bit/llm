@@ -623,6 +623,24 @@ export default function App() {
                 </span>
                 <span className="text-[9px] text-gray-500 block mt-1">Pure physical OPF shed</span>
               </div>
+
+              <div className="bg-gray-950/40 border border-gray-800/80 p-3 rounded">
+                <span className="text-[10px] font-mono text-[#8E9BB0] block mb-1">Carbon Intensity</span>
+                <span className="text-xl font-bold font-mono text-orange-400">
+                  {telemetry ? `${telemetry.kpis.carbon_intensity.toFixed(0)}` : "650"} <span className="text-[11px] font-normal text-gray-500">g/kWh</span>
+                </span>
+                <span className="text-[9px] text-gray-500 block mt-1">Real-time emissions mix</span>
+              </div>
+
+              <div className="bg-gray-950/40 border border-gray-800/80 p-3 rounded">
+                <span className="text-[10px] font-mono text-[#8E9BB0] block mb-1">Renewable Share</span>
+                <span className="text-xl font-bold font-mono text-emerald-400">
+                  {telemetry ? `${telemetry.kpis.renewable_share.toFixed(1)}%` : "0.0%"}
+                </span>
+                <span className="text-[9px] text-gray-500 block mt-1">
+                  {telemetry ? `Solar:${telemetry.kpis.solar_mw.toFixed(1)}MW | Wind:${telemetry.kpis.wind_mw.toFixed(1)}MW` : "Solar: 0MW | Wind: 0MW"}
+                </span>
+              </div>
             </div>
 
             {/* Control Panel: Switch Manager Modes, Inject events */}

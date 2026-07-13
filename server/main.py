@@ -198,7 +198,11 @@ async def sim_loop():
                         "events_cleared_by_pricing": env.metrics["events_cleared_by_pricing"],
                         "total_opf_cost_rs": float(env.metrics["total_opf_cost"]),
                         "generation_cost_rs": float(env.metrics["generation_cost"]),
-                        "mw_shed": float(env.metrics["mw_shed"])
+                        "mw_shed": float(env.metrics["mw_shed"]),
+                        "carbon_intensity": float(env.metrics["carbon_intensity"]),
+                        "renewable_share": float(env.metrics["renewable_share"]),
+                        "solar_mw": float(env.metrics["solar_mw"]),
+                        "wind_mw": float(env.metrics["wind_mw"])
                     },
                     "ai_logs": sim_manager.ai_logs[-15:] # keep last 15
                 }

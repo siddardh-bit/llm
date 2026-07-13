@@ -24,6 +24,9 @@ class GridSim:
         # Load network
         if self.net_name == "case33bw":
             self.net = pn.case33bw()
+            # Create renewable static generators at bus 14 (Z5) and bus 24 (Z4)
+            pp.create_sgen(self.net, bus=14, p_mw=0.0, q_mvar=0.0, name="Solar PV")
+            pp.create_sgen(self.net, bus=24, p_mw=0.0, q_mvar=0.0, name="Wind WT")
         else:
             raise ValueError(f"Unknown network name: {self.net_name}")
             
@@ -37,7 +40,7 @@ class GridSim:
         for zone_idx, z in enumerate(self.zones):
             for b in z["buses"]:
                 self.bus_to_zone[b] = zone_idx
-                
+                 
         # Cache baseline load values (loads are usually attached to buses)
         # Note: pp.networks.case33bw has loads on buses 1 to 32
         self.baseline_p_mw = self.net.load.p_mw.copy()
@@ -52,8 +55,33 @@ class GridSim:
         self.net.load.p_mw = self.baseline_p_mw.copy()
         self.net.load.q_mvar = self.baseline_q_mvar.copy()
         self.net.load.controllable = False
+        # Reset sgen outputs
+        if "sgen" in self.net and len(self.net.sgen) > 0:
+            self.net.sgen.p_mw = 0.0
+            self.net.sgen.q_mvar = 0.0
         self.congested_lines = []
         self.last_load_flow_converged = True
+
+    def update_renewables(self, hour):
+        """Update solar and wind generation based on the hour of the day."""
+        # Solar PV max = 1.0 MW, Wind max = 0.7 MW
+        # Solar peaks at 12:00 (hour 12)
+        solar_rad = max(0.0, np.sin(np.pi * max(0.0, hour - 6) / 12)) if 6 <= hour <= 18 else 0.0
+        solar_p = 1.0 * solar_rad
+        
+        # Wind peaks at night/morning (cosine profile) with 10% random noise
+        wind_p = 0.7 * (0.5 + 0.3 * np.cos(2 * np.pi * hour / 24) + 0.1 * np.random.randn())
+        wind_p = max(0.0, min(wind_p, 1.2)) # clip bounds
+        
+        # Set values in pandapower
+        if "sgen" in self.net and len(self.net.sgen) > 0:
+            self.net.sgen.loc[self.net.sgen.name == "Solar PV", "p_mw"] = solar_p
+            self.net.sgen.loc[self.net.sgen.name == "Wind WT", "p_mw"] = wind_p
+            
+        return {
+            "solar_mw": float(solar_p),
+            "wind_mw": float(wind_p)
+        }
         
     def set_zone_demands(self, zone_demands):
         """
