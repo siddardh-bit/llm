@@ -28,7 +28,9 @@ export default function App() {
     const fetchTelemetry = async () => {
       const url = `${getBaseUrl()}/state`;
       try {
-        const response = await fetch(url);
+        const response = await fetch(url, {
+          headers: { 'Bypass-Tunnel-Reminder': 'true' }
+        });
         if (response.ok) {
           const data = await response.json();
           if (data && data.kpis) {
@@ -61,7 +63,10 @@ export default function App() {
       setLoading(true);
       await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Bypass-Tunnel-Reminder': 'true'
+        },
         body: JSON.stringify({ mode })
       });
     } catch (e) {
@@ -76,7 +81,10 @@ export default function App() {
     const url = `${getBaseUrl()}/force-congestion`;
     try {
       setLoading(true);
-      await fetch(url, { method: 'POST' });
+      await fetch(url, { 
+        method: 'POST',
+        headers: { 'Bypass-Tunnel-Reminder': 'true' }
+      });
       alert('Congestion event injected into power grid!');
     } catch (e) {
       alert('Failed to force congestion');
@@ -90,7 +98,10 @@ export default function App() {
     const url = `${getBaseUrl()}/reset`;
     try {
       setLoading(true);
-      await fetch(url, { method: 'POST' });
+      await fetch(url, { 
+        method: 'POST',
+        headers: { 'Bypass-Tunnel-Reminder': 'true' }
+      });
       alert('Grid state reset.');
     } catch (e) {
       alert('Reset failed.');
@@ -106,7 +117,10 @@ export default function App() {
       <SafeAreaView style={styles.webContainer}>
         <StatusBar barStyle="light-content" backgroundColor="#0B0F19" />
         <WebView 
-          source={{ uri: webViewUrl }} 
+          source={{ 
+            uri: webViewUrl,
+            headers: { 'Bypass-Tunnel-Reminder': 'true' }
+          }} 
           style={styles.webView}
           javaScriptEnabled={true}
           domStorageEnabled={true}
